@@ -1,0 +1,1019 @@
+// DSCC
+--------------------------- TCP Socket Program --------------------------------
+# Client
+import java.net.*; // for Socket class
+import java.io.*;
+
+public class TCPClient {
+    public static void main(String[] args) throws Exception {
+
+        // Step 1: Connect to server
+        Socket link = new Socket("localhost", 1234); // client is requesting for connnection
+        
+        // Step 2: Create output stream
+        DataOutputStream dos = new DataOutputStream(link.getOutputStream());
+        
+        // Step 3: Send message
+        dos.writeUTF("Hello Server, I am client!!!");
+        
+        // Step 4: Close connection
+        dos.close();
+        link.close();
+    }
+}
+
+#Server
+import java.io.*;
+import java.net.*; // for ServerSocket and Socket
+
+public class TCPServer {
+    public static void main(String[] args) throws Exception {
+        // Step-1 : create a Server with a specific port number
+        ServerSocket serv = new ServerSocket(1234);
+        
+        // Step-2 : keep the server in waiting stage
+        Socket link = serv.accept();
+        
+        // Step-3 : Read message from client
+        DataInputStream dis = new DataInputStream(link.getInputStream());
+        String msg = dis.readUTF();
+
+        // Step-4 : Display message
+        System.out.println("Message from Client: " + msg);
+
+        // Step-5 : Close Connection
+        dis.close();
+        link.close();
+        serv.close();
+    }
+}
+
+--------------------------- UDP Socket Program --------------------------------
+# Client
+import java.net.*;
+
+public class UDPClient {
+    public static void main(String[] args) throws Exception {
+        DatagramSocket ds = new DatagramSocket();
+
+        // retrieve the address of the server
+        InetAddress ip = InetAddress.getByName("localhost");
+        String msg = "Hi, How are you?";
+
+        DatagramPacket sendPacket = new DatagramPacket(msg.getBytes(), msg.length(), ip, 1234);
+
+        ds.send(sendPacket);
+
+        ds.close();
+    }
+}
+
+# Server
+//WAP to establish connection between client and server application through UDP
+
+import java.net.*;
+
+class UDPServer {
+    public static void main(String[] args) throws Exception {
+        // Step - 1 Create DatagramSocket Object
+        DatagramSocket ds = new DatagramSocket(1234);
+
+        // Step - 2 Create a space for client's request
+        byte[] buffer = new byte[1024];
+
+        // Step - 3 create DatagramPacket Object for holding client request
+        DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length);
+
+        // Step - 4 always the server accepts the request in the form Object
+        ds.receive(inPacket);
+
+        // Step - 5 retrive the packets
+        String msg = new String(inPacket.getData(), 0, inPacket.getLength());
+
+        System.out.println("Message from client: " + msg);
+
+        ds.close();
+    }
+}
+
+--------------------------- TCP Calculator --------------------------------
+# Client
+import java.io.*;
+import java.net.Socket;
+import java.util.Scanner;
+
+public class CalculatorClient {
+    public static void main(String[] args) {
+        try {
+            // Connect to the calculator server running on localhost at port 5000
+            Socket socket = new Socket("localhost", 5000);
+
+            // Create an output stream to send numbers and operator to the server
+            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+
+            // Create an input stream to receive the calculation result from the server
+            DataInputStream in = new DataInputStream(socket.getInputStream());
+
+            // Create Scanner object to take input from the user
+            Scanner sc = new Scanner(System.in);
+
+            // Ask the user to enter the first number
+            System.out.println("Enter First Number: ");
+            double num1 = sc.nextDouble();
+
+            // Ask the user to enter the second number
+            System.out.println("Enter Second Number: ");
+            double num2 = sc.nextDouble();
+
+            // Ask the user to enter the arithmetic operator
+            System.out.println("Enter Operator (+, -, *, /): ");
+            char op = sc.next().charAt(0);
+
+            // Send the first number to the server
+            out.writeDouble(num1);
+
+            // Send the second number to the server
+            out.writeDouble(num2);
+
+            // Send the selected operator to the server
+            out.writeChar(op);
+
+            // Receive the calculation result or error message from the server
+            String result = in.readUTF();
+
+            // Display the result received from the server
+            System.out.println(result);
+
+            // Close the socket connection
+            socket.close();
+
+            // Close the Scanner object
+            sc.close();
+
+        } catch (Exception e) {
+            // Handle and display any input/output or network-related exceptions
+            System.out.println(e);
+        }
+    }
+}
+
+# Server
+import java.io.*;
+import java.net.*;
+
+public class CalculatorServer {
+    public static void main(String[] args) {
+        try {
+            // Create a ServerSocket that listens for client connections on port 5000
+            ServerSocket serverSocket = new ServerSocket(5000);
+            System.out.println("Calculator Server Started...");
+
+            // Wait for a client to connect to the server
+            // The program pauses here until a client connection is established
+            Socket socket = serverSocket.accept();
+            System.out.println("Client Connected");
+
+            // Create an output stream to send data/results to the client
+            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+
+            // Create an input stream to receive numbers and operator from the client
+            DataInputStream in = new DataInputStream(socket.getInputStream());
+
+            // Read the first number sent by the client
+            double num1 = in.readDouble();
+
+            // Read the second number sent by the client
+            double num2 = in.readDouble();
+
+            // Read the arithmetic operator sent by the client
+            char op = in.readChar();
+
+            // Variable to store the result of the calculation
+            double result = 0;
+
+            // Perform the required arithmetic operation based on the operator
+            switch (op) {
+                case '+':
+                    result = num1 + num2;
+                    break;
+
+                case '-':
+                    result = num1 - num2;
+                    break;
+
+                case '*':
+                    result = num1 * num2;
+                    break;
+
+                case '/':
+                    // Check whether the second number is zero before division
+                    if (num2 != 0) {
+                        result = num1 / num2;
+                    } else {
+                        // Send an error message to the client if division by zero is attempted
+                        out.writeUTF("Division by Zero Error");
+
+                        // Close the client socket and server socket
+                        socket.close();
+                        serverSocket.close();
+
+                        // Stop program execution
+                        return;
+                    }
+                    break;
+
+                default:
+                    // Send an error message if the operator is not valid
+                    out.writeUTF("Invalid Operator");
+
+                    // Close the client socket and server socket
+                    socket.close();
+                    serverSocket.close();
+
+                    // Stop program execution
+                    return;
+            }
+
+            // Send the calculated result to the client
+            out.writeUTF("Result = " + result);
+
+            // Close the client connection
+            socket.close();
+
+            // Stop the server and release the port
+            serverSocket.close();
+
+        } catch (Exception e) {
+            // Handle and display any input/output or network-related exceptions
+            System.out.println(e);
+        }
+    }
+}
+
+
+--------------------------- UDP Calculator --------------------------------
+# Client
+import java.io.*;
+import java.net.Socket;
+import java.util.Scanner;
+
+public class CalculatorClient {
+    public static void main(String[] args) {
+        try {
+            // Connect to the calculator server running on localhost at port 5000
+            Socket socket = new Socket("localhost", 5000);
+
+            // Create an output stream to send numbers and operator to the server
+            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+
+            // Create an input stream to receive the calculation result from the server
+            DataInputStream in = new DataInputStream(socket.getInputStream());
+
+            // Create Scanner object to take input from the user
+            Scanner sc = new Scanner(System.in);
+
+            // Ask the user to enter the first number
+            System.out.println("Enter First Number: ");
+            double num1 = sc.nextDouble();
+
+            // Ask the user to enter the second number
+            System.out.println("Enter Second Number: ");
+            double num2 = sc.nextDouble();
+
+            // Ask the user to enter the arithmetic operator
+            System.out.println("Enter Operator (+, -, *, /): ");
+            char op = sc.next().charAt(0);
+
+            // Send the first number to the server
+            out.writeDouble(num1);
+
+            // Send the second number to the server
+            out.writeDouble(num2);
+
+            // Send the selected operator to the server
+            out.writeChar(op);
+
+            // Receive the calculation result or error message from the server
+            String result = in.readUTF();
+
+            // Display the result received from the server
+            System.out.println(result);
+
+            // Close the socket connection
+            socket.close();
+
+            // Close the Scanner object
+            sc.close();
+
+        } catch (Exception e) {
+            // Handle and display any input/output or network-related exceptions
+            System.out.println(e);
+        }
+    }
+}
+
+# Server
+import java.io.*;
+import java.net.*;
+
+public class CalculatorServer {
+    public static void main(String[] args) {
+        try {
+            // Create a ServerSocket that listens for client connections on port 5000
+            ServerSocket serverSocket = new ServerSocket(5000);
+            System.out.println("Calculator Server Started...");
+
+            // Wait for a client to connect to the server
+            // The program pauses here until a client connection is established
+            Socket socket = serverSocket.accept();
+            System.out.println("Client Connected");
+
+            // Create an output stream to send data/results to the client
+            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+
+            // Create an input stream to receive numbers and operator from the client
+            DataInputStream in = new DataInputStream(socket.getInputStream());
+
+            // Read the first number sent by the client
+            double num1 = in.readDouble();
+
+            // Read the second number sent by the client
+            double num2 = in.readDouble();
+
+            // Read the arithmetic operator sent by the client
+            char op = in.readChar();
+
+            // Variable to store the result of the calculation
+            double result = 0;
+
+            // Perform the required arithmetic operation based on the operator
+            switch (op) {
+                case '+':
+                    result = num1 + num2;
+                    break;
+
+                case '-':
+                    result = num1 - num2;
+                    break;
+
+                case '*':
+                    result = num1 * num2;
+                    break;
+
+                case '/':
+                    // Check whether the second number is zero before division
+                    if (num2 != 0) {
+                        result = num1 / num2;
+                    } else {
+                        // Send an error message to the client if division by zero is attempted
+                        out.writeUTF("Division by Zero Error");
+
+                        // Close the client socket and server socket
+                        socket.close();
+                        serverSocket.close();
+
+                        // Stop program execution
+                        return;
+                    }
+                    break;
+
+                default:
+                    // Send an error message if the operator is not valid
+                    out.writeUTF("Invalid Operator");
+
+                    // Close the client socket and server socket
+                    socket.close();
+                    serverSocket.close();
+
+                    // Stop program execution
+                    return;
+            }
+
+            // Send the calculated result to the client
+            out.writeUTF("Result = " + result);
+
+            // Close the client connection
+            socket.close();
+
+            // Stop the server and release the port
+            serverSocket.close();
+
+        } catch (Exception e) {
+            // Handle and display any input/output or network-related exceptions
+            System.out.println(e);
+        }
+    }
+}
+
+
+--------------------------- Equation Solver--------------------------------
+#Equation
+import java.rmi.Remote;
+import java.rmi.RemoteException;
+
+public interface Equation extends Remote {
+    double solveEquation(double a, double b)
+            throws RemoteException;
+}
+
+
+#EquationImpl
+import java.rmi.RemoteException;
+import java.rmi.server.UnicastRemoteObject;
+
+public class EquationImpl extends UnicastRemoteObject
+        implements Equation {
+
+    public EquationImpl() throws RemoteException {
+        super();
+    }
+
+    public double solveEquation(double a, double b)
+            throws RemoteException {
+
+        return (a * a) + (2 * a * b) + (b * b);
+    }
+}
+
+
+#EquationServer
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
+
+public class EquationServer {
+
+    public static void main(String[] args) {
+        try {
+            EquationImpl obj = new EquationImpl();
+
+            Registry registry =
+                LocateRegistry.createRegistry(1099);
+
+            registry.rebind("EquationService", obj);
+
+            System.out.println(
+                "Equation Server is ready...");
+        }
+        catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+
+#EquationClient
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
+import java.util.Scanner;
+
+public class EquationClient {
+
+    public static void main(String[] args) {
+        try {
+            Scanner sc = new Scanner(System.in);
+
+            System.out.print("Enter value of a: ");
+            double a = sc.nextDouble();
+
+            System.out.print("Enter value of b: ");
+            double b = sc.nextDouble();
+
+            Registry registry =
+                LocateRegistry.getRegistry("localhost", 1099);
+
+            Equation obj = (Equation)
+                registry.lookup("EquationService");
+
+            double result = obj.solveEquation(a, b);
+
+            System.out.println("Result = " + result);
+
+            double lhs = (a + b) * (a + b);
+
+            System.out.println(
+                "LHS = " + lhs);
+
+            System.out.println(
+                "RHS = " + result);
+
+            if (Math.abs(lhs - result) < 0.000001) {
+                System.out.println(
+                    "Equation verified successfully!");
+            }
+
+            sc.close();
+        }
+        catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+
+--------------------------- MySQL Library --------------------------------
+# MySQL setup (library.sql)
+CREATE DATABASE library;
+USE library;
+
+CREATE TABLE Book (
+    Book_id     INT PRIMARY KEY,
+    Book_name   VARCHAR(100),
+    Book_author VARCHAR(100)
+);
+
+INSERT INTO Book VALUES
+(1, 'Java Programming',   'James Gosling'),
+(2, 'Let Us C',           'Yashavant Kanetkar'),
+(3, 'Database Systems',   'Korth'),
+(4, 'Operating Systems',  'Galvin');
+
+# BookInterface.java
+import java.rmi.Remote;
+import java.rmi.RemoteException;
+
+public interface BookInterface extends Remote {
+    String getBooks() throws RemoteException;
+}
+
+# BookImpl.java
+import java.rmi.RemoteException;
+import java.rmi.server.UnicastRemoteObject;
+import java.sql.*;
+
+public class BookImpl extends UnicastRemoteObject implements BookInterface {
+
+    public BookImpl() throws RemoteException {
+        super();
+    }
+
+    public String getBooks() throws RemoteException {
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("%-10s %-25s %-25s%n", "Book_id", "Book_name", "Book_author"));
+        sb.append("------------------------------------------------------------\n");
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/library", "root", "root");
+            Statement st = con.createStatement();
+            ResultSet rs = st.executeQuery("SELECT * FROM Book");
+            while (rs.next()) {
+                sb.append(String.format("%-10d %-25s %-25s%n",
+                        rs.getInt("Book_id"),
+                        rs.getString("Book_name"),
+                        rs.getString("Book_author")));
+            }
+            con.close();
+        } catch (Exception e) {
+            sb.append("Error: ").append(e.getMessage());
+        }
+        return sb.toString();
+    }
+}
+
+# BookServer.java
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
+
+public class BookServer {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.createRegistry(1099);
+            reg.rebind("BookService", new BookImpl());
+            System.out.println("Book Server is ready...");
+        } catch (Exception e) {
+            System.out.println("Server error: " + e);
+        }
+    }
+}
+
+# BookClient.java
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
+
+public class BookClient {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 1099);
+            BookInterface stub = (BookInterface) reg.lookup("BookService");
+            System.out.println("Book information from library database:\n");
+            System.out.println(stub.getBooks());
+        } catch (Exception e) {
+            System.out.println("Client error: " + e);
+        }
+    }
+}
+
+
+1. Run library.sql in MySQL Workbench or the MySQL CLI.
+2. Download the MySQL Connector/J jar (for example mysql-connector-j-8.x.jar) and put it in the same folder as the code.
+3. Compile everything:
+javac -cp .;mysql-connector-j-8.x.jar *.java
+4. Start the server in terminal 1:
+java -cp .;mysql-connector-j-8.x.jar BookServer
+5. Start the client in terminal 2:
+java BookClient
+
+Class.forName("oracle.jdbc.driver.OracleDriver");
+
+Connection con = DriverManager.getConnection(
+          "jdbc:oracle:thin:@//127.0.0.1:1521/orcl",
+          "student",
+          "student123");
+
+// if working with DATE data type
+INSERT INTO Bill VALUES('Rahul Sharma', TO_DATE('15/12/2026', 'DD/MM/YYYY'), 1250.50);
+INSERT INTO Bill VALUES('Priya Patil', TO_DATE('18/12/2026', 'DD/MM/YYYY'), 980.00);
+INSERT INTO Bill VALUES('Amit Joshi', TO_DATE('20/12/2026', 'DD/MM/YYYY'), 2100.75);
+INSERT INTO Bill VALUES('Sneha Kulkarni', TO_DATE('25/12/2026', 'DD/MM/YYYY'), 640.25);
+
+
+--------------------------- MySQL Electric Bill --------------------------------
+# MySQL setup (electric_bill.sql)
+CREATE DATABASE Electric_Bill;
+USE Electric_Bill;
+
+CREATE TABLE Bill (
+    consumer_name VARCHAR(50),
+    bill_due_date DATE,
+    bill_amount   DECIMAL(10,2)
+);
+
+INSERT INTO Bill VALUES
+('Rahul Sharma', '2026-12-15', 1250.50),
+('Priya Patil',  '2026-12-18',  980.00),
+('Amit Joshi',   '2026-12-20', 2100.75),
+('Sneha Kulkarni','2026-12-25', 640.25);
+
+# BillInterface.java
+package ElectricBill;
+import java.rmi.Remote;
+import java.rmi.RemoteException;
+
+public interface BillInterface extends Remote {
+    String getBills() throws RemoteException;
+}
+
+# BillImpl.java
+package ElectricBill;
+import java.rmi.RemoteException;
+import java.rmi.server.UnicastRemoteObject;
+import java.sql.*;
+
+public class BillImpl extends UnicastRemoteObject implements BillInterface {
+
+    public BillImpl() throws RemoteException {
+        super();
+    }
+
+    public String getBills() throws RemoteException {
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("%-20s %-15s %-12s%n", "Consumer_Name", "Due_Date", "Amount"));
+        sb.append("------------------------------------------------\n");
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/Electric_Bill", "root", "root");
+            Statement st = con.createStatement();
+            ResultSet rs = st.executeQuery("SELECT * FROM Bill");
+            while (rs.next()) {
+                sb.append(String.format("%-20s %-15s %-12.2f%n",
+                        rs.getString("consumer_name"),
+                        rs.getDate("bill_due_date"),
+                        rs.getDouble("bill_amount")));
+            }
+            con.close();
+        } catch (Exception e) {
+            sb.append("Error: ").append(e.getMessage());
+        }
+        return sb.toString();
+    }
+}
+
+# BillServer.java
+package ElectricBill;
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
+
+public class BillServer {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.createRegistry(1099);
+            reg.rebind("BillService", new BillImpl());
+            System.out.println("Electric Bill Server is ready...");
+        } catch (Exception e) {
+            System.out.println("Server error: " + e);
+        }
+    }
+}
+
+# BillClient.java
+package ElectricBill;
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
+
+public class BillClient {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 1099);
+            BillInterface stub = (BillInterface) reg.lookup("BillService");
+            System.out.println("Bill information from Electric_Bill database:\n");
+            System.out.println(stub.getBills());
+        } catch (Exception e) {
+            System.out.println("Client error: " + e);
+        }
+    }
+}
+
+
+--------------------------- Day Time --------------------------------
+
+#DBConnection
+import java.sql.*;
+
+public class DBConnection {
+
+    public static Connection getConnection()
+            throws Exception {
+
+        Class.forName("oracle.jdbc.driver.OracleDriver");
+
+        return DriverManager.getConnection(
+            "jdbc:oracle:thin:@localhost:1521:orcl",
+            "student",
+            "student123"
+        );
+    }
+}
+
+#DayDAO
+import java.sql.*;
+
+public class DayDAO {
+    public String getDay() throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        Statement st = con.createStatement();
+
+        ResultSet rs = st.executeQuery(
+            "SELECT TRIM(TO_CHAR(SYSDATE,'DAY')) FROM DUAL"
+        );
+
+        rs.next();
+        String day = rs.getString(1);
+
+        con.close();
+        return day;
+    }
+}
+
+
+#DateDAO
+import java.sql.*;
+
+public class DateDAO {
+    public String getDate() throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        Statement st = con.createStatement();
+
+        ResultSet rs = st.executeQuery(
+            "SELECT TO_CHAR(SYSDATE,'DD-MM-YYYY') FROM DUAL"
+        );
+
+        rs.next();
+        String date = rs.getString(1);
+
+        con.close();
+        return date;
+    }
+}
+
+
+#TimeDAO
+import java.sql.*;
+
+public class TimeDAO {
+    public String getTime() throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        Statement st = con.createStatement();
+
+        ResultSet rs = st.executeQuery(
+            "SELECT TO_CHAR(SYSDATE,'HH:MI:SS AM') FROM DUAL"
+        );
+
+        rs.next();
+        String time = rs.getString(1);
+
+        con.close();
+        return time;
+    }
+}
+
+
+#RMIClient
+import java.rmi.registry.*;
+
+public class RMIClient {
+    public static void main(String[] args) {
+        try {
+            Registry registry =
+                LocateRegistry.getRegistry(
+                    "localhost", 1099
+                );
+
+            RemoteInterface obj =
+                (RemoteInterface)
+                registry.lookup("ServerInfo");
+
+            System.out.println(
+                "SERVER DAY  : " + obj.getDay()
+            );
+
+            System.out.println(
+                "SERVER DATE : " + obj.getDate()
+            );
+
+            System.out.println(
+                "SERVER TIME : " + obj.getTime()
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+
+#RMIServer
+import java.rmi.registry.*;
+
+public class RMIServer {
+    public static void main(String[] args) {
+        try {
+            RemoteImplementation obj =
+                new RemoteImplementation();
+
+            Registry registry =
+                LocateRegistry.createRegistry(1099);
+
+            registry.rebind("ServerInfo", obj);
+
+            System.out.println(
+                "RMI Server is running..."
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+
+#RemoteImplementation
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class RemoteImplementation
+        extends UnicastRemoteObject
+        implements RemoteInterface {
+
+    public RemoteImplementation() throws RemoteException {
+        super();
+    }
+
+    public String getDay() throws RemoteException {
+        try {
+            return new DayDAO().getDay();
+        } catch (Exception e) {
+            throw new RemoteException("Day retrieval failed", e);
+        }
+    }
+
+    public String getDate() throws RemoteException {
+        try {
+            return new DateDAO().getDate();
+        } catch (Exception e) {
+            throw new RemoteException("Date retrieval failed", e);
+        }
+    }
+
+    public String getTime() throws RemoteException {
+        try {
+            return new TimeDAO().getTime();
+        } catch (Exception e) {
+            throw new RemoteException("Time retrieval failed", e);
+        }
+    }
+}
+
+
+#RemoteInterface 
+import java.rmi.*;
+
+public interface RemoteInterface extends Remote {
+    String getDay() throws RemoteException;
+    String getDate() throws RemoteException;
+    String getTime() throws RemoteException;
+}
+
+
+
+--------------------------- Token ring algorithm --------------------------------
+
+import java.util.Scanner;
+
+public class TokenRing {
+    static int token = 0;
+    static final Object lock = new Object();
+
+    static void process(int id, int n) {
+        try {
+            for (int round = 0; round < 2; round++) {
+                synchronized (lock) {
+                    while (token != id) lock.wait();
+                    System.out.println("Process " + id + " has received the token.");
+                    System.out.println("Process " + id + " is entering the Critical Section.");
+                    Thread.sleep(1000);
+                    System.out.println("Process " + id + " is leaving the Critical Section.");
+                    token = (id + 1) % n;
+                    System.out.println("Token passed to Process " + token + "\n");
+                    lock.notifyAll();
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        System.out.print("Enter number of processes: ");
+        int n = new Scanner(System.in).nextInt();
+        System.out.println("\nToken Ring Algorithm Started\nInitially, Process 0 has the token.\n");
+
+        Thread[] t = new Thread[n];
+        for (int i = 0; i < n; i++) {
+            final int id = i;
+            (t[i] = new Thread(() -> process(id, n))).start();
+        }
+        for (Thread x : t) x.join();
+
+        System.out.println("Token Ring Algorithm Completed.");
+    }
+}
+
+
+
+--------------------------- Election algorithm --------------------------------
+
+import java.util.Scanner;
+
+// Bully election algorithm: the highest-numbered alive process becomes coordinator.
+public class ElectionAlgorithm {
+    static boolean[] alive;
+    static int n;
+
+    static int election(int id) {
+        System.out.println("\nProcess " + id + " starts an election.");
+        int next = -1;
+        for (int j = id + 1; j <= n; j++) {
+            System.out.println("  Process " + id + " sends ELECTION message to Process " + j);
+            if (alive[j]) {
+                System.out.println("  Process " + j + " replies OK to Process " + id);
+                if (next == -1) next = j;
+            }
+        }
+        if (next != -1) return election(next); // a higher process takes over
+
+        System.out.println("\nProcess " + id + " is the new Coordinator.");
+        for (int j = 1; j <= n; j++)
+            if (j != id && alive[j])
+                System.out.println("  Process " + id + " sends COORDINATOR message to Process " + j);
+        return id;
+    }
+
+    public static void main(String[] args) {
+        try (Scanner sc = new Scanner(System.in)) {
+            System.out.print("Enter number of processes: ");
+            n = sc.nextInt();
+            alive = new boolean[n + 1];
+            for (int i = 1; i <= n; i++) alive[i] = true;
+            System.out.println("Process " + n + " is the current Coordinator.");
+
+            System.out.print("Enter the process that crashes: ");
+            int crashed = sc.nextInt();
+            alive[crashed] = false;
+            System.out.println("Process " + crashed + " has crashed.");
+
+            System.out.print("Enter the process that starts the election: ");
+            int starter = sc.nextInt();
+            if (!alive[starter]) {
+                System.out.println("A crashed process cannot start an election.");
+                return;
+            }
+
+            int coordinator = election(starter);
+            System.out.println("\nElection completed. Final Coordinator: Process " + coordinator);
+        }
+    }
+}
